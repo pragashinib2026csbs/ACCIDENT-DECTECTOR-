@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aegis-3 | Step 1: In-Vehicle Crash Detection Demo</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #101623;
+  --bg-card: #151d2e;
+  --bg-card-hover: #1c263c;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(0, 210, 255, 0.3);
+  --text-primary: #f0f6fc;
+  --text-secondary: #8b949e;
+  --text-muted: #57606a;
+  --accent-red: #ff3b30;
+  --accent-red-glow: rgba(255, 59, 48, 0.35);
+  --accent-yellow: #ff9f0a;
+  --accent-green: #30d158;
+  --accent-cyan: #00d2ff;
+  --accent-blue: #388bfd;
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* TOP COMMAND BAR */
+.top-nav {
+  height: 64px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+}
+
+.shield-icon {
+  width: 26px;
+  height: 26px;
+  color: var(--accent-red);
+  filter: drop-shadow(0 0 8px var(--accent-red));
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.badge-tag {
+  background: rgba(255, 59, 48, 0.15);
+  color: var(--accent-red);
+  font-size: 0.65rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 59, 48, 0.3);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* STAGE NAVIGATOR */
+.stage-nav-group {
+  display: flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border-color);
+  border-radius: 30px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.stage-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 24px;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.25s ease;
+  border: 1px solid transparent;
+}
+
+.stage-nav-pill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stage-nav-pill.active {
+  color: #fff;
+  background: var(--bg-card);
+  border-color: rgba(0, 210, 255, 0.5);
+  box-shadow: 0 0 14px rgba(0, 210, 255, 0.25);
+}
+
+.stage-nav-pill .step-badge {
+  font-size: 0.65rem;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.stage-nav-pill.active .step-badge {
+  background: var(--accent-cyan);
+  color: #04182e;
+}
+
+.stage-nav-pill:not(.active) .step-badge {
+  background: rgba(255, 59, 48, 0.2);
+  color: #ff6b6b;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-audio {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.btn-audio.active {
+  color: var(--accent-cyan);
+  border-color: rgba(0, 210, 255, 0.3);
+}
+
+/* MAIN CONTENT */
+.main-wrap {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 16px 40px;
+}
+
+.app-box {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* HEADER INFO */
+.intro-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.intro-card h1 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.sub {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  margin-top: 3px;
+}
+
+.sdg-chip {
+  background: rgba(0, 210, 255, 0.1);
+  border: 1px solid rgba(0, 210, 255, 0.25);
+  color: var(--accent-cyan);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+}
+
+/* PROGRESS STEPS */
+.step-track {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.step-seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.4s ease;
+}
+
+.step-seg.on {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(0, 210, 255, 0.5);
+}
+
+.step-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  margin-top: -6px;
+}
+
+/* CARD STYLES */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.3s;
+}
+
+.card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.ok { color: var(--accent-green); background: rgba(48, 209, 88, 0.1); }
+.warn { color: var(--accent-yellow); background: rgba(255, 159, 10, 0.1); }
+.bad { color: var(--accent-red); background: rgba(255, 59, 48, 0.1); }
+.info { color: var(--accent-cyan); background: rgba(0, 210, 255, 0.1); }
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.telemetry-box {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.telemetry-box .metric-title {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.big {
+  font-size: 1.85rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  margin: 4px 0 6px;
+}
+
+.bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 10%;
+  background: var(--accent-green);
+  transition: width 0.4s ease, background 0.4s ease;
+}
+
+.threshold-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 15-SECOND CONFIRMATION POPUP */
+#alert {
+  display: none;
+  border-color: var(--accent-red);
+  text-align: center;
+  background: rgba(255, 59, 48, 0.04);
+}
+
+#alert.show {
+  display: block;
+  animation: pulseAlert 1.2s infinite;
+}
+
+@keyframes pulseAlert {
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.4); }
+  70% { box-shadow: 0 0 0 12px rgba(255, 59, 48, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+}
+
+.alert-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--accent-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.count-display {
+  margin: 12px 0 6px;
+}
+
+.count {
+  font-size: 4rem;
+  font-weight: 900;
+  font-family: var(--font-mono);
+  color: var(--accent-red);
+  line-height: 1;
+}
+
+.alert-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+button {
+  font-family: var(--font-main);
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+#cancel {
+  background: var(--accent-green);
+  color: #041f0f;
+}
+
+#skipTimer {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  padding: 8px;
+}
+
+#skipTimer:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* SMS SIMULATION */
+#sms {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#sms.show {
+  display: flex;
+}
+
+.sms-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 8px;
+}
+
+.b {
+  max-width: 90%;
+  padding: 11px 13px;
+  border-radius: 14px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  display: none;
+}
+
+.b.show {
+  display: block;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.out {
+  align-self: flex-end;
+  background: #173868;
+  border-bottom-right-radius: 4px;
+  border: 1px solid rgba(0, 210, 255, 0.2);
+}
+
+.in {
+  align-self: flex-start;
+  background: #153423;
+  border-bottom-left-radius: 4px;
+  border: 1px solid rgba(48, 209, 88, 0.2);
+}
+
+.msg-meta {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
+/* OUTCOME & NEXT STEP CONNECT BUTTON */
+#finalOutcome {
+  display: none;
+  text-align: center;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#finalMsg {
+  font-weight: 700;
+  color: var(--accent-green);
+  font-size: 0.95rem;
+}
+
+.btn-next-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+  color: #fff;
+  text-decoration: none;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 20px rgba(255, 59, 48, 0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.btn-next-step:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(255, 59, 48, 0.6);
+}
+
+#replay {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  display: none;
+}
+
+#replay:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 600px) {
+  .top-nav { padding: 0 1rem; }
+  .stage-nav-pill span:not(.step-badge) { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOP COMMAND BAR WITH DIRECT SWITCHER -->
+<header class="top-nav">
+  <div class="nav-left">
+    <a href="index.html" class="brand-logo" title="Aegis-3 Emergency System">
+      <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M12 8v4" />
+        <path d="M12 16h.01" />
+      </svg>
+      <div class="brand-title">
+        AEGIS-3 <span class="badge-tag">EMERGENCY SYSTEM</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Stage Navigator (Step 1 vs Step 2) -->
+  <div class="stage-nav-group">
+    <div class="stage-nav-pill active" title="Currently on Step 1: In-Vehicle Crash Detection Demo">
+      <span class="step-badge active">STEP 1</span>
+      <span>In-Vehicle Demo</span>
+    </div>
+    <a href="index.html" class="stage-nav-pill" title="Go to Step 2: Emergency Dispatch Command Center">
+      <span class="step-badge">STEP 2</span>
+      <span>Dispatch Command Center →</span>
+    </a>
+  </div>
+
+  <div class="nav-actions">
+    <button class="btn-audio active" id="audioToggleBtn" onclick="toggleAudio()" title="Toggle Buzzer Audio">
+      <span>🔊 BUZZER ON</span>
+    </button>
+  </div>
+</header>
+
+<!-- MAIN SIMULATOR WRAPPER -->
+<main class="main-wrap">
+  <div class="app-box">
+
+    <!-- Card 1: Header & Flow Context -->
+    <div class="intro-card">
+      <div>
+        <h1>In-Vehicle Crash Detection Demo</h1>
+        <p class="sub">Simulated ESP32 + MPU6050 + SIM800L Edge Hardware Unit</p>
+      </div>
+      <span class="sdg-chip">SDG 3 TARGET 3.6</span>
+    </div>
+
+    <!-- Step Track -->
+    <div>
+      <div class="step-track" id="steps">
+        <span class="step-seg on"></span>
+        <span class="step-seg"></span>
+        <span class="step-seg"></span>
+        <span class="step-seg"></span>
+      </div>
+      <div class="step-labels">
+        <span>Cruising</span>
+        <span>Impact</span>
+        <span>5m Abort</span>
+        <span>SMS Dispatched</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Vehicle Telemetry -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <span style="font-size:0.75rem; color:var(--text-secondary);">Target Vehicle:</span>
+          <strong style="font-family:var(--font-mono); font-size:0.85rem; margin-left:4px;">KA-05-EV-4192</strong>
+        </div>
+        <span class="pill ok" id="status">Driving normally</span>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-box">
+          <div class="metric-title">Deceleration (MPU6050)</div>
+          <div class="big" id="g">1.02 G</div>
+          <div class="bar"><i id="gbar" style="width: 15%; background: var(--accent-green);"></i></div>
+        </div>
+        <div class="telemetry-box">
+          <div class="metric-title">Roll &amp; Tilt Angle</div>
+          <div class="big" id="roll">2°</div>
+          <div class="bar"><i id="rollbar" style="width: 5%; background: var(--accent-green);"></i></div>
+        </div>
+      </div>
+
+      <div class="threshold-note">
+        <span>⚙️</span>
+        <span>Crash trigger requires <strong>Decel &gt; 4.0 G</strong> and <strong>Tilt &gt; 45°</strong></span>
+      </div>
+    </section>
+
+    <!-- Card 3: In-Vehicle Crash Warning Box -->
+    <section class="card" id="alert" aria-live="assertive">
+      <div class="alert-title">
+        <span>🚨</span>
+        <span>CRASH WARNING DETECTED!</span>
+      </div>
+      <p class="sub" id="alertMsg" style="margin-top:6px; font-size:0.85rem;">In-vehicle buzzer active. Diverting directly to Central Command...</p>
+      
+      <div class="count-display">
+        <div class="count" id="count">⚠️</div>
+        <div class="sub" id="countSub" style="color:var(--accent-yellow); font-weight:600;">Directly moving to index.html...</div>
+      </div>
+
+      <div class="alert-actions">
+        <a href="index.html?crash=1" class="btn-next-step" style="padding:10px; font-size:0.85rem; text-decoration:none;">
+          <span>⚡ Move to index.html Now →</span>
+        </a>
+        <button id="cancel">✋ Cancel Alert (False Alarm)</button>
+      </div>
+    </section>
+
+    <!-- Card 4: Cellular SMS Broadcast (Zero 4G Mobile Data Needed) -->
+    <section class="card" id="sms">
+      <div class="sms-header">
+        <div style="font-size:0.82rem; font-weight:700;">
+          📲 SIM800L GSM Fallback Transmission
+        </div>
+        <span class="pill warn" id="smsState">Broadcasting...</span>
+      </div>
+
+      <div class="b out" id="b1">
+        <strong>[SOS CRASH ALERT]</strong><br>
+        Vehicle: KA-05-EV-4192 (Yamaha R15)<br>
+        Impact: 18.8G Decel | 64° Tilt<br>
+        Driver: Unresponsive (5m abort window timed out)<br>
+        Location: 12.7845° N, 77.8321° E (NH 44 Mile 142)<br>
+        Map: maps.google.com/?q=12.7845,77.8321
+        <div class="msg-meta">To: 108 Emergency Control, Trauma Center, Next-of-Kin</div>
+      </div>
+
+      <div class="b in" id="b2">
+        <strong>Hosur 108 Dispatch:</strong> Alert received via GSM SMS. Ambulance Unit 04 mobilized. Route: NH 44. ETA: 12 mins.
+      </div>
+
+      <div class="b in" id="b3">
+        <strong>Highway Volunteer (Nearby):</strong> Received coordinates. 3 km away from Mile 142, heading to scene now.
+      </div>
+    </section>
+
+    <!-- Card 5: Final Outcome & Connect to Step 2 (Command Center) -->
+    <div id="finalOutcome">
+      <div id="finalMsg">Help is on the way — dispatched without mobile data!</div>
+      
+      <!-- Big Direct Connection Button to index.html -->
+      <a href="index.html" class="btn-next-step" id="btnNextStep">
+        <span>🛰️ Proceed to Step 2: Aegis-3 Dispatch Command Center</span>
+        <span>→</span>
+      </a>
+
+      <button id="replay">↺ Replay In-Vehicle Demo</button>
+    </div>
+
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var timers = [];
+  var iv = null;
+  var countdownIv = null;
+  var audioEnabled = true;
+  var audioCtx = null;
+
+  function getAudioContext() {
+    if (!audioCtx) {
+      var Cls = window.AudioContext || window.webkitAudioContext;
+      if (Cls) audioCtx = new Cls();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function beep(freq, duration) {
+    if (!audioEnabled) return;
+    try {
+      var ctx = getAudioContext();
+      if (!ctx) return;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch(e) {}
+  }
+
+  window.toggleAudio = function(){
+    audioEnabled = !audioEnabled;
+    var btn = $('audioToggleBtn');
+    if (audioEnabled) {
+      btn.className = 'btn-audio active';
+      btn.innerHTML = '<span>🔊 BUZZER ON</span>';
+      beep(880, 0.1);
+    } else {
+      btn.className = 'btn-audio';
+      btn.innerHTML = '<span>🔇 BUZZER MUTED</span>';
+    }
+  };
+
+  function at(ms, fn){ timers.push(setTimeout(fn, ms)); }
+
+  var redirectTimer = null;
+
+  function clearAll(){
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (iv) { clearInterval(iv); iv = null; }
+    if (countdownIv) { clearInterval(countdownIv); countdownIv = null; }
+    if (redirectTimer) { clearTimeout(redirectTimer); redirectTimer = null; }
+  }
+
+  function step(n){
+    var s = $('steps').children;
+    for (var i = 0; i < s.length; i++){
+      s[i].className = i < n ? 'step-seg on' : 'step-seg';
+    }
+  }
+
+  function setStatus(text, cls){
+    var el = $('status');
+    el.textContent = text;
+    el.className = 'pill ' + cls;
+  }
+
+  function setTelemetry(g, roll, cls){
+    $('g').textContent = g.toFixed(2) + ' G';
+    $('roll').textContent = roll + '°';
+    
+    var gbar = $('gbar');
+    gbar.style.width = Math.min(100, (g / 20) * 100) + '%';
+    gbar.style.background = cls;
+
+    var rollbar = $('rollbar');
+    rollbar.style.width = Math.min(100, (roll / 90) * 100) + '%';
+    rollbar.style.background = cls;
+  }
+
+  function reset(){
+    clearAll();
+    setStatus('Driving normally', 'ok');
+    setTelemetry(1.02, 2, 'var(--accent-green)');
+    
+    $('alert').className = 'card';
+    $('alert').style.display = 'none';
+    $('sms').className = 'card';
+    $('sms').style.display = 'none';
+    
+    ['b1','b2','b3'].forEach(function(id){
+      $(id).className = $(id).className.replace(' show', '');
+    });
+
+    $('smsState').textContent = 'Broadcasting...';
+    $('smsState').className = 'pill warn';
+    
+    $('finalOutcome').style.display = 'none';
+    $('replay').style.display = 'none';
+    $('count').textContent = '⚠️';
+    step(1);
+  }
+
+  function show(id){
+    var el = $(id);
+    if (!el.className.includes('show')) {
+      el.className += ' show';
+    }
+  }
+
+  // Trigger Crash Warning and directly move to index.html
+  function triggerWarningAndRedirect(){
+    step(3);
+    setStatus('⚠️ CRASH WARNING DETECTED — MOVING TO INDEX.HTML', 'bad');
+    var alertEl = $('alert');
+    alertEl.style.display = 'block';
+    alertEl.className = 'card show';
+
+    $('count').textContent = '🚨';
+    beep(980, 0.35);
+
+    // Directly move to index.html with crash parameter
+    redirectTimer = setTimeout(function(){
+      window.location.href = 'index.html?crash=1';
+    }, 700);
+  }
+
+  function simulateCrashSequence(){
+    setStatus('Abnormal motion detected', 'warn');
+    step(2);
+    var t = 0;
+    iv = setInterval(function(){
+      t++;
+      var k = Math.min(1, t / 10);
+      var g = 1.02 + k * 17.8; // spikes up to 18.8 G
+      var roll = Math.round(2 + k * 62); // tilts to 64 deg
+      
+      setTelemetry(g, roll, k > 0.4 ? 'var(--accent-red)' : 'var(--accent-yellow)');
+      
+      if (k >= 1) {
+        clearInterval(iv);
+        iv = null;
+        triggerWarningAndRedirect();
+      }
+    }, 110);
+  }
+
+  function play(){
+    reset();
+    at(1200, function(){
+      setTelemetry(1.45, 6, 'var(--accent-green)');
+    });
+    at(2400, simulateCrashSequence);
+  }
+
+  // Cancel Button: Driver dismisses false alarm
+  $('cancel').addEventListener('click', function(e){
+    e.preventDefault();
+    clearAll();
+    $('alert').className = 'card';
+    $('alert').style.display = 'none';
+    setStatus('Warning Cancelled by Driver', 'ok');
+    setTelemetry(1.02, 2, 'var(--accent-green)');
+    
+    $('finalOutcome').style.display = 'flex';
+    $('finalMsg').textContent = '✓ Warning cancelled by driver. Redirection aborted (No false alarms).';
+    $('finalMsg').style.color = 'var(--accent-cyan)';
+    $('replay').style.display = 'block';
+  });
+
+  // Replay
+  $('replay').addEventListener('click', function(){
+    play();
+  });
+
+  // Start demo on load
+  play();
+})();
+</script>
+</body>
+</html>
